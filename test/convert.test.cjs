@@ -59,6 +59,24 @@ test('scene to data pack, then recompile its PlanCraft JSON', (t) => {
   assert.throws(() => run(args), /Already exists/);
   assert.deepEqual(fs.readFileSync(archive), pack);
 });
+test('each bilingual chat message stays on one mcfunction line', () => {
+  const { files } = compile(sample, 'test');
+  let messages = 0;
+  for (const [name, body] of Object.entries(files)) {
+    if (!name.endsWith('.mcfunction')) continue;
+    for (const line of body.trimEnd().split('\n')) {
+      const marker = 'tellraw @s ';
+      if (!line.includes(marker)) continue;
+      const { text } = JSON.parse(line.slice(line.indexOf(marker) + marker.length));
+      const lines = text.split('\n');
+      assert.equal(lines.length, 2);
+      assert.match(lines[0], /\p{Script=Han}/u);
+      assert.match(lines[1], /^[A-Za-z]/);
+      messages++;
+    }
+  }
+  assert.equal(messages, 4);
+});
 test('coordinates, group translations, repeats and air carving', () => {
   const d = sceneToBuild({
     size: [3, 2, 3],

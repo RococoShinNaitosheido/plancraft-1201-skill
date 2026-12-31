@@ -19,12 +19,16 @@ function tuple(v, n, where) {
     Array.isArray(v) &&
       v.length === n &&
       v.every((x) => Number.isSafeInteger(x) && Math.abs(x) <= 1000000),
-    where + ' needs ' + n + ' integer coordinates',
+    `${where} 要填 ${n} 个整数，每个数的绝对值不能超过 100 万。\n${where} needs ${n} integers between -1000000 and 1000000.`,
   );
   return v;
 }
 function keys(obj, allowed, where) {
-  for (const k of Object.keys(obj)) assert(allowed.includes(k), where + ': unknown key ' + k);
+  for (const k of Object.keys(obj))
+    assert(
+      allowed.includes(k),
+      `${where} 里没有 ${k} 这个字段。请检查拼写。\nUnknown field ${k} in ${where}.`,
+    );
 }
 
 function sceneToBuild(model) {
@@ -33,10 +37,13 @@ function sceneToBuild(model) {
   const n = sx * sy * sz;
   assert(
     sx > 0 && sy > 0 && sz > 0 && sx <= 256 && sz <= 256 && sy <= 384 && n <= 12000000,
-    'Scene exceeds Java 1.20.1 limits',
+    '请检查 size。宽和深各为 1 到 256 格，高为 1 到 384 格，总计最多 1,200 万格。\nCheck size. Width and depth must each be 1–256 blocks, height 1–384, with at most 12 million cells.',
   );
   const palette = model.palette ?? {};
-  assert(typeof palette === 'object' && !Array.isArray(palette), 'Expected a palette object');
+  assert(
+    typeof palette === 'object' && !Array.isArray(palette),
+    '请把 palette 写成 JSON 对象，用别名对应方块名。\nUse a JSON object to map palette names to blocks.',
+  );
   const blocks = Array(n).fill('minecraft:air'),
     data = Array(n).fill(null);
   const index = (x, y, z) => ((sx - 1 - x) * sy + y) * sz + sz - 1 - z;
@@ -46,21 +53,33 @@ function sceneToBuild(model) {
   function draw(p, origin, where) {
     keys(p, common.concat(['shape', 'from', 'to', 'block', 'axis', 'hollow']), where);
     const { shape = 'box', block, axis = 'z', hollow = false } = p;
-    assert(shapes.has(shape), where + ': unknown shape ' + shape);
-    assert(typeof block === 'string', where + ' needs a block');
+    assert(
+      shapes.has(shape),
+      `${where} 里的形状 ${shape} 无法识别。\nUnknown shape ${shape} in ${where}.`,
+    );
+    assert(
+      typeof block === 'string',
+      `请在 ${where} 的 block 里填上方块名或别名。\nSet block in ${where} to a block name or palette key.`,
+    );
     assert(
       ['x', 'z'].includes(axis) && typeof hollow === 'boolean',
-      where + ': axis must be x or z and hollow must be boolean',
+      `请检查 ${where}。axis 只能填 x 或 z，hollow 只能填 true 或 false。\nIn ${where}, axis must be x or z and hollow must be true or false.`,
     );
-    assert(p.axis === undefined || ['arch', 'gable'].includes(shape), where + ' does not take axis');
+    assert(
+      p.axis === undefined || ['arch', 'gable'].includes(shape),
+      `${where} 的形状不支持 axis，请删去这个字段。\nRemove axis from ${where}. Only arches and gable roofs use it.`,
+    );
     assert(
       !hollow || ['cylinder', 'dome', 'ellipsoid', 'cone', 'gable', 'hip'].includes(shape),
-      where + ' does not support hollow',
+      `${where} 的形状不支持掏空，请删去 hollow。\nRemove hollow from ${where}. This shape cannot be hollow.`,
     );
     const resolved = Object.hasOwn(palette, block) ? palette[block] : block;
     const match =
       typeof resolved === 'string' && /^(?:minecraft:)?([a-z0-9_]+)(\[[^\]]*\])?$/.exec(resolved);
-    assert(match, where + ': invalid block or palette key ' + block);
+    assert(
+      match,
+      `请检查 ${where} 的方块名 ${block} 及其在 palette 中的写法。\nInvalid block or palette key ${block} in ${where}.`,
+    );
     const name = 'minecraft:' + match[1],
       prop = match[2] || null;
     const absolute = (pos) => tuple(pos, 3, where).map((t, i) => t + origin[i]);
@@ -70,7 +89,7 @@ function sceneToBuild(model) {
       hi = a.map((v, i) => Math.max(v, b[i]));
     assert(
       lo.every((v) => v >= 0) && hi.every((v, i) => v < model.size[i]),
-      where + ' out of bounds: ' + lo + ' through ' + hi,
+      `${where} 超出了场景范围。请检查从 [${lo}] 到 [${hi}] 的坐标。\n${where} is out of bounds. Check the coordinates from [${lo}] to [${hi}].`,
     );
     function set(x, y, z) {
       const i = index(x, y, z);
@@ -81,7 +100,10 @@ function sceneToBuild(model) {
       [x1, y1, z1] = hi;
     const [w, h, d] = hi.map((v, i) => v - lo[i] + 1);
     work += shape === 'line' ? Math.max(w, h, d) : w * h * d;
-    assert(work <= limit, where + ': scene is too dense, split the design or simplify repetitions');
+    assert(
+      work <= limit,
+      `绘制到 ${where} 时计算量过大。请拆分场景或减少重复次数。\nScene too dense at ${where}. Split the design or reduce repetitions.`,
+    );
     if (shape === 'line') {
       const steps = Math.max(w, h, d) - 1;
       for (let i = 0; i <= steps; i++)
@@ -138,16 +160,25 @@ function sceneToBuild(model) {
   function visit(parts, origin, depth, prefix) {
     assert(
       Array.isArray(parts) && parts.length && depth < 12,
-      prefix + ' needs nonempty parts and at most 12 levels',
+      `请检查 ${prefix}。parts 不能为空，嵌套最多 12 层。\nCheck ${prefix}. Parts must be nonempty and nested at most 12 levels deep.`,
     );
     for (const [i, p] of parts.entries()) {
       const path = prefix + '[' + i + ']';
-      assert(p && typeof p === 'object' && !Array.isArray(p), path + ' must be an object');
+      assert(
+        p && typeof p === 'object' && !Array.isArray(p),
+        `请把 ${path} 写成 JSON 对象。\n${path} must be a JSON object.`,
+      );
       const ofs = tuple(p.offset ?? [0, 0, 0], 3, path + '.offset');
       const [n, ...step] = tuple(p.repeat ?? [1, 0, 0, 0], 4, path + '.repeat');
-      assert(n > 0 && n <= 1024, path + ' repetition count must be 1 to 1024');
+      assert(
+        n > 0 && n <= 1024,
+        `${path} 的重复次数只能填 1 到 1024 之间的整数。\nThe repetition count in ${path} must be an integer from 1 to 1024.`,
+      );
       for (let j = 0; j < n; j++) {
-        assert(++operations <= 200000, 'Too many expanded parts');
+        assert(
+          ++operations <= 200000,
+          '重复展开后超过了 20 万个部件，请减少重复次数。\nMore than 200,000 parts after expansion. Reduce repetitions.',
+        );
         const xyz = origin.map((v, k) => v + ofs[k] + j * step[k]);
         const where = path + (n > 1 ? '#' + j : '');
         if ('parts' in p) {

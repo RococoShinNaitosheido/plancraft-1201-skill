@@ -43,11 +43,14 @@ function rgb(value, amount = 1) {
 // A local, deterministic massing preview. No resource pack or network access.
 function preview({ info, grid, states }, colors) {
   if (colors != null) {
-    assert(typeof colors === 'object' && !Array.isArray(colors), 'colors should be a block-to-hex map');
+    assert(
+      typeof colors === 'object' && !Array.isArray(colors),
+      '请在 colors 里为每种方块指定十六进制颜色。\nUse a JSON object to map block names to hex colors in colors.',
+    );
     for (const value of Object.values(colors))
       assert(
         typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value),
-        'Expected a color like #dbe1ee',
+        '颜色要用六位十六进制数，前面加 #，例如 #dbe1ee。\nUse a six-digit hex color such as #dbe1ee.',
       );
   }
   const [w, h, d] = info.size,

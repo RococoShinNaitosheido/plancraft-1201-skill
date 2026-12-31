@@ -8,7 +8,11 @@ const { compile } = require('./pack.cjs');
 const { zip } = require('./binary.cjs');
 const { preview } = require('./preview.cjs');
 
-const usage = 'node convert.cjs <scene.json|build.json> <id> [--out DIR] [--check]';
+const usage = [
+  '把场景文件或 PlanCraft 方块清单转成数据包。--out 指定输出目录，--check 只检查，不写文件。',
+  'Convert a scene or PlanCraft export to a data pack. Use --out for the output directory or --check to validate without writing files.',
+  'node convert.cjs <scene.json|build.json> <id> [--out DIR] [--check]',
+].join('\n');
 const tower = '703d9a92a35efa5112d533a2f948bdc1fd9cb4809dcc24181e372b4e79b6e941';
 
 function run(argv) {
@@ -24,9 +28,15 @@ function run(argv) {
   }
   const source = fs.readFileSync(file);
   const input = JSON.parse(source.toString('utf8').replace(/^\uFEFF/, ''));
-  assert(input && typeof input === 'object' && !Array.isArray(input), 'Expected a JSON object');
+  assert(
+    input && typeof input === 'object' && !Array.isArray(input),
+    '文件最外层应为 JSON 对象，请检查开头和结尾的花括号。\nExpected a JSON object.',
+  );
   const isScene = Object.hasOwn(input, 'parts');
-  assert(!(isScene && Object.hasOwn(input, 'blocks')), 'Choose a scene or a compiled build, not both');
+  assert(
+    !(isScene && Object.hasOwn(input, 'blocks')),
+    '文件同时含有 parts 和 blocks。请分别保存场景和方块清单。\nThe file contains both parts and blocks. Save the scene and block list separately.',
+  );
   const doc = isScene ? sceneToBuild(input) : input;
   const result = compile(doc, id, createHash('sha256').update(source).digest('hex') === tower);
   const report = { ...result.info, checkedOnly: check, outputs: [] };
@@ -38,7 +48,11 @@ function run(argv) {
     ];
     if (isScene) outputs.push([stem + '.build.json', JSON.stringify(doc)]);
     for (const [dest] of outputs)
-      assert(!fs.existsSync(dest), 'Already exists. Choose a new ID or output folder: ' + dest);
+      assert(
+        !fs.existsSync(dest),
+        '文件已存在，请换个建筑 ID 或输出目录。\nAlready exists. Choose a new build ID or output directory.\n' +
+          dest,
+      );
     fs.mkdirSync(out, { recursive: true });
     for (const [dest, body] of outputs) {
       fs.writeFileSync(dest, body, { flag: 'wx' });
@@ -55,6 +69,11 @@ if (require.main === module) {
     try {
       console.log(JSON.stringify(run(process.argv.slice(2)), null, 2));
     } catch (error) {
+      if (error instanceof SyntaxError)
+        console.error('读不懂这份 JSON，请检查报错位置附近的标点和引号。');
+      if (error.code === 'ENOENT') console.error('没找到文件，请核对路径。');
+      if (error.code === 'EACCES' || error.code === 'EPERM')
+        console.error('没有读写权限，请检查文件和目录的权限。');
       console.error(error.message);
       process.exitCode = 1;
     }

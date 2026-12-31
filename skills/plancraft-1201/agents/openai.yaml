@@ -1,4 +1,4 @@
 interface:
-  display_name: "PlanCraft for Minecraft 1.20.1"
-  short_description: "Build Java 1.20.1 structures from photos or PlanCraft JSON"
-  default_prompt: "Use $plancraft-1201 to model the building in my reference image and deliver an editable scene, a preview and a Minecraft Java 1.20.1 data pack."
+  display_name: "PlanCraft · Minecraft 1.20.1"
+  short_description: "照着图片搭建筑，导出数据包\nBuild from images or PlanCraft JSON"
+  default_prompt: "请用 $plancraft-1201 照着参考图搭一座建筑，给我可修改的模型、预览图和 Minecraft Java 版 1.20.1 数据包。\nUse $plancraft-1201 to turn my reference image into an editable model, a preview and a Minecraft Java 1.20.1 data pack."

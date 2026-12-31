@@ -8,28 +8,40 @@ const { structure } = require('./binary.cjs');
 function compile(doc, id, officialTower = false) {
   assert(
     typeof id === 'string' && /^[a-z][a-z0-9_]{0,32}$/.test(id),
-    'Choose an ID of 1–33 lowercase letters, digits or underscores, starting with a letter.',
+    '建筑 ID 用小写英文字母开头，最多 33 个字符，可含小写字母、数字和下划线。\nUse 1–33 lowercase letters, digits or underscores, starting with a letter.',
   );
-  assert(typeof zlib.crc32 === 'function', 'Use Node.js 24 LTS or newer.');
+  assert(
+    typeof zlib.crc32 === 'function',
+    '请使用 Node.js 24 LTS 或更新版本。\nUse Node.js 24 LTS or newer.',
+  );
   const registry = require('../assets/states-1201.json');
   const { size, blocks, data, direction, nbt } = doc;
-  assert(direction === 'north', 'Only PlanCraft north-facing build.json is supported');
+  assert(
+    direction === 'north',
+    '请从 PlanCraft 导出朝北的建筑，确认 direction 为 north。\nExport a north-facing PlanCraft build.json with direction set to north.',
+  );
   assert(
     nbt == null || (typeof nbt === 'object' && Object.keys(nbt).length === 0),
-    'Block entity NBT detected. Conversion stopped to avoid losing it.',
+    '模型含有方块实体数据。为避免丢失内容，转换已停止。\nConversion stopped to preserve block entity NBT.',
   );
   assert(
     Array.isArray(size) && size.length === 3 && size.every((n) => Number.isSafeInteger(n) && n > 0),
-    'Invalid size',
+    'size 需要按宽、高、深填写三个正整数。\nSet size to three positive integers in width, height, depth order.',
   );
   const [sx, sy, sz] = size;
   assert(
     sx <= 256 && sz <= 256 && sy <= 512 && sx * sy * sz <= 12000000,
-    'Input exceeds the supported box or cell limit',
+    '宽和深各不能超过 256 格，最多 512 层，总计不超过 1,200 万格。\nMaximum width and depth are 256 each, with up to 512 layers and 12 million cells in total.',
   );
   const cells = sx * sy * sz;
-  assert(Array.isArray(blocks) && blocks.length === cells, 'Bad blocks array length');
-  assert(data == null || (Array.isArray(data) && data.length === cells), 'Bad data array length');
+  assert(
+    Array.isArray(blocks) && blocks.length === cells,
+    'blocks 数量与尺寸不符，应为 ' + cells + ' 项。\nExpected ' + cells + ' entries in blocks.',
+  );
+  assert(
+    data == null || (Array.isArray(data) && data.length === cells),
+    'data 数量与尺寸不符，应为 ' + cells + ' 项。\nExpected ' + cells + ' entries in data.',
+  );
   const states = [],
     ids = new Map(),
     errors = new Set(),
@@ -43,12 +55,16 @@ function compile(doc, id, officialTower = false) {
     if (name === 'minecraft:air' && raw === '') continue;
     assert(
       typeof name === 'string' && /^minecraft:[a-z0-9_]+$/.test(name),
-      'Expected vanilla block name at index ' + i + ' (no numeric wire IDs)',
+      'blocks[' +
+        i +
+        '] 应填写原版方块名，例如 minecraft:stone。请勿使用数字编号。\nExpected a vanilla block name at index ' +
+        i +
+        '. Numeric IDs are unsupported.',
     );
     assert(
       typeof raw === 'string' &&
         (!raw || /^\[(?:[a-z0-9_]+=[a-z0-9_-]+(?:,[a-z0-9_]+=[a-z0-9_-]+)*)?\]$/.test(raw)),
-      'Invalid state at ' + i,
+      '请检查 data[' + i + '] 的方块属性写法。\nInvalid block state at index ' + i,
     );
     const key = name + raw;
     if (!ids.has(key)) {
@@ -85,10 +101,17 @@ function compile(doc, id, officialTower = false) {
   }
   if (errors.size)
     throw Error(
-      'Unsupported 1.20.1 states. Edit the scene palette or PlanCraft palette.yaml, then retry.\n' +
+      '以下方块或属性无法用于 1.20.1。请先修改场景的 palette 或 PlanCraft 的 palette.yaml。\nUnsupported blocks or states for 1.20.1. Update the scene palette or PlanCraft palette.yaml.\n' +
         Array.from(errors).join('\n'),
     );
-  assert(top >= 0 && top < 384, 'No occupied layers or too tall for a 1.20.1 Overworld');
+  assert(
+    top >= 0,
+    '模型里只有空气，请先放几个方块。\nThe model contains only air. Add blocks before converting.',
+  );
+  assert(
+    top < 384,
+    '建筑超过了主世界的 384 格高度限制。\nThe build exceeds the 384-block Overworld height limit.',
+  );
   const ns = 'pc_' + id,
     offX = -Math.floor(sx / 2),
     offZ = -(sz + 8);
@@ -99,13 +122,14 @@ function compile(doc, id, officialTower = false) {
       pack: { pack_format: 15, description: 'PlanCraft · ' + id + ' · Java 1.20.1' },
     }),
     'PlanCraft-LICENSE.txt':
-      fs.readFileSync(path.join(__dirname, '../assets/PlanCraft-LICENSE.txt'), 'utf8').trimEnd() + '\n\n',
+      fs.readFileSync(path.join(__dirname, '../assets/PlanCraft-LICENSE.txt'), 'utf8').trimEnd() +
+      '\n\n',
     'SOURCE.txt':
-      'Converted from a user-supplied PlanCraft build.json. Non-air blocks only.\nUpstream https://github.com/GaborWnuk/PlanCraft\n',
+      '本数据包按 PlanCraft 的方块清单格式生成。放置时跳过空气。\nThis pack uses the PlanCraft block list format. Air is skipped during placement.\nhttps://github.com/GaborWnuk/PlanCraft\n',
   };
   if (officialTower)
     files['SOURCE.txt'] +=
-      'Varso Tower by Gabor Wnuk, MIT. https://github.com/GaborWnuk/PlanCraft/tree/b0746140cf378d7e03b16887ef64ff9d99991f86/buildings/varso-tower\n';
+      '华沙 Varso Tower 模型由 Gabor Wnuk 制作，采用 MIT 许可证。\nVarso Tower model by Gabor Wnuk, licensed under MIT.\nhttps://github.com/GaborWnuk/PlanCraft/tree/b0746140cf378d7e03b16887ef64ff9d99991f86/buildings/varso-tower\n';
   const steps = [];
   let emitted = 0,
     part = 0;
@@ -117,7 +141,11 @@ function compile(doc, id, officialTower = false) {
     while (end > y && avoidY.has(end)) end--;
     assert(
       end > y,
-      'No safe 32-block horizontal cut above layer ' + y + '. Check two-block structures.',
+      '从第 ' +
+        y +
+        ' 层开始找不到合适的分界，请检查门等双格方块。\nNo safe 32-block split from layer ' +
+        y +
+        '. Check two-block structures.',
     );
     layers.push([y, end - y]);
     y = end;
@@ -178,11 +206,14 @@ function compile(doc, id, officialTower = false) {
     for (const z of range(offZ, sz)) loaded.push('if loaded ' + rel(x) + ' ~ ' + rel(z));
   files[prefix + 'place.mcfunction'] =
     [
-      'execute unless dimension minecraft:overworld run ' + say('仅可在主世界放置。'),
+      'execute unless dimension minecraft:overworld run ' +
+        say('请回到主世界再放置建筑。\nPlace this build in the Overworld.'),
       'execute align xyz if dimension minecraft:overworld unless predicate ' +
         ns +
         ':height run ' +
-        say('底部 Y 必须介于 -64 与 ' + (319 - top) + ' 之间。'),
+        say(
+          `请站在 Y = -64 到 ${319 - top} 之间再试。\nStand between Y = -64 and ${319 - top} and try again.`,
+        ),
       'execute align xyz if dimension minecraft:overworld if predicate ' +
         ns +
         ':height run function ' +
@@ -191,14 +222,24 @@ function compile(doc, id, officialTower = false) {
     ].join('\n') + '\n';
   files[prefix + 'check.mcfunction'] =
     [
-      say('检查区块中。如果没有收到完成提示，请先增大视距并等待周围区块加载。'),
+      say(
+        '正在检查区块。如果没有后续提示，等附近区块加载好再试。\nChecking chunks. If no message follows, wait for nearby chunks to load and try again.',
+      ),
       'execute ' + loaded.join(' ') + ' run function ' + ns + ':build',
     ].join('\n') + '\n';
   files[prefix + 'build.mcfunction'] =
-    steps.join('\n') + '\n' + say('已执行 ' + part + ' 条模板放置命令。') + '\n';
+    steps.join('\n') +
+    '\n' +
+    say(`已执行 ${part} 条放置命令。\nRan ${part} placement command${part === 1 ? '' : 's'}.`) +
+    '\n';
   files['PLACEMENT.txt'] =
     JSON.stringify(info, null, 2) +
-    '\nExisting blocks may be replaced. Use only on a clear site in a test world. Air omitted.\n';
+    '\n\n请在测试世界找一块空地，面朝北，执行上面 command 字段里的命令。\n' +
+    'baseY 是你脚下的 Y 坐标范围。x 和 z 表示建筑会占用你周围的哪些位置。\n' +
+    '放置会覆盖原有方块，无法一键撤销。模型中空着的地方会保留原地形。\n\n' +
+    'Find a clear site in a test world, face north and run the command above.\n' +
+    'baseY is the allowed height at your feet. The x and z ranges are relative to you.\n' +
+    'Placement replaces existing blocks and has no undo. Empty cells leave the terrain intact.\n';
   return { info, files, grid, states };
 }
 
