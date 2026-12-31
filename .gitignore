@@ -1,0 +1,16 @@
+*.zip
+*.jar
+*.nbt
+*.log
+.env
+.env.*
+.DS_Store
+Thumbs.db
+node_modules/
+out/
+build/
+scratch/
+world/
+saves/
+.idea/
+.vscode/

@@ -1,0 +1,219 @@
+{
+  "size": [41, 33, 31],
+  "notes": [
+    "Original gatehouse demonstration. South entrance, clear central aisle, two hollow watchtowers.",
+    "Dimensions and materials are design choices."
+  ],
+  "palette": {
+    "base": "polished_andesite",
+    "wall": "quartz_bricks",
+    "trim": "smooth_quartz",
+    "roof": "dark_prismarine",
+    "edge": "deepslate_tiles",
+    "frame": "stripped_spruce_log",
+    "light": "ochre_froglight",
+    "glass": "cyan_stained_glass",
+    "gold": "gold_block"
+  },
+  "colors": {
+    "dark_prismarine": "#24716f",
+    "ochre_froglight": "#ffc970",
+    "cyan_stained_glass": "#498fa4"
+  },
+  "parts": [
+    {
+      "block": "base",
+      "from": [0, 0, 0],
+      "to": [40, 0, 30]
+    },
+    {
+      "block": "trim",
+      "from": [2, 1, 1],
+      "to": [38, 1, 25]
+    },
+    {
+      "block": "base",
+      "from": [12, 1, 23],
+      "to": [28, 1, 28]
+    },
+    {
+      "block": "polished_andesite_stairs[facing=north]",
+      "from": [12, 1, 29],
+      "to": [28, 1, 29]
+    },
+    {
+      "block": "wall",
+      "from": [8, 2, 4],
+      "to": [32, 13, 22],
+      "shape": "walls"
+    },
+    {
+      "block": "trim",
+      "from": [7, 12, 3],
+      "to": [33, 13, 23]
+    },
+    {
+      "block": "roof",
+      "from": [5, 14, 1],
+      "to": [35, 22, 25],
+      "shape": "hip",
+      "hollow": true
+    },
+    {
+      "block": "gold",
+      "from": [16, 23, 13],
+      "to": [24, 23, 13]
+    },
+    {
+      "block": "edge",
+      "from": [6, 13, 2],
+      "to": [34, 13, 24],
+      "shape": "walls"
+    },
+    {
+      "repeat": [2, 0, 0, 18],
+      "parts": [
+        {
+          "block": "air",
+          "from": [17, 2, 4],
+          "to": [23, 11, 4],
+          "shape": "arch"
+        },
+        {
+          "block": "glass",
+          "from": [11, 4, 4],
+          "to": [13, 10, 4],
+          "shape": "arch",
+          "repeat": [2, 16, 0, 0]
+        }
+      ]
+    },
+    {
+      "repeat": [2, 10, 0, 0],
+      "parts": [
+        {
+          "block": "frame",
+          "from": [14, 2, 23],
+          "to": [15, 12, 24]
+        },
+        {
+          "block": "gold",
+          "from": [14, 3, 23],
+          "to": [15, 3, 24]
+        },
+        {
+          "block": "trim",
+          "from": [13, 11, 23],
+          "to": [16, 12, 25]
+        },
+        {
+          "block": "light",
+          "from": [14, 10, 25],
+          "to": [15, 10, 25]
+        }
+      ]
+    },
+    {
+      "block": "roof",
+      "from": [12, 13, 24],
+      "to": [28, 15, 26],
+      "shape": "hip"
+    },
+    {
+      "block": "gold",
+      "from": [20, 13, 26]
+    },
+    {
+      "repeat": [2, 30, 0, 0],
+      "parts": [
+        {
+          "block": "edge",
+          "from": [1, 2, 13],
+          "to": [9, 3, 21],
+          "shape": "cylinder",
+          "hollow": true
+        },
+        {
+          "block": "wall",
+          "from": [1, 4, 13],
+          "to": [9, 18, 21],
+          "shape": "cylinder",
+          "hollow": true
+        },
+        {
+          "block": "glass",
+          "from": [4, 6, 21],
+          "to": [6, 11, 21],
+          "shape": "arch"
+        },
+        {
+          "block": "glass",
+          "from": [9, 6, 16],
+          "to": [9, 11, 18],
+          "shape": "arch",
+          "axis": "x"
+        },
+        {
+          "block": "base",
+          "from": [0, 13, 12],
+          "to": [10, 13, 22],
+          "shape": "cylinder"
+        },
+        {
+          "block": "light",
+          "from": [4, 15, 21],
+          "to": [6, 17, 21],
+          "shape": "arch"
+        },
+        {
+          "block": "gold",
+          "from": [1, 18, 13],
+          "to": [9, 18, 21],
+          "shape": "cylinder"
+        },
+        {
+          "block": "edge",
+          "from": [0, 19, 12],
+          "to": [10, 19, 22],
+          "shape": "cylinder"
+        },
+        {
+          "block": "roof",
+          "from": [0, 20, 12],
+          "to": [10, 28, 22],
+          "shape": "cone",
+          "hollow": true
+        },
+        {
+          "block": "gold",
+          "from": [5, 29, 17],
+          "to": [5, 30, 17]
+        },
+        {
+          "block": "light",
+          "from": [5, 31, 17]
+        },
+        {
+          "block": "gold",
+          "from": [5, 32, 17]
+        }
+      ]
+    },
+    {
+      "repeat": [2, 8, 0, 0],
+      "parts": [
+        {
+          "block": "edge",
+          "from": [16, 2, 8],
+          "to": [16, 11, 8],
+          "repeat": [3, 0, 0, 5]
+        },
+        {
+          "block": "light",
+          "from": [16, 7, 8],
+          "repeat": [3, 0, 0, 5]
+        }
+      ]
+    }
+  ]
+}
